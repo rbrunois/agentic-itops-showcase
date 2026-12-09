@@ -13,6 +13,9 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and the agent instructions, README procedure, and site page now use it to
   match retirement posts to the inventory.
 
+- Azure Fleet Security & Patch Remediation: the site page's "The problem it
+  solves" section shows a monthly Microsoft Patch Tuesday CVE trend chart.
+
 - Azure SRE Agent — Camping Store (`Tools/azure-sre-camping-store`): self-contained
   React/.NET storefront, Bicep deployment and SRE onboarding, read-only custom
   agents and knowledge, approval-gated memory injection/recovery and optional
