@@ -102,6 +102,10 @@
       <p class="kicker">Why it matters</p>
       <h2 id="why-h">The problem it solves.</h2>
       <p class="sec-lede">Patch and security evidence for Azure VMs and Arc-enabled servers is spread across Resource Graph, Defender for Cloud and Update Manager. Broad, repeated scans are costly, missing results look like healthy machines, and a successful control-plane request is easily mistaken for a patched guest.</p>
+            <figure class="sec-figure">
+              <img src="patch-tuesday-cve-trend.png" width="1651" height="873" loading="lazy" alt="Line chart of CVEs addressed by Microsoft Patch Tuesday each month from July 2025 to November 2026. Monthly counts stay below about 200 until mid-2026, then rise sharply to about 550 in July, around 950 in September and a peak near 1,400 in October, before easing to about 1,100 in November.">
+              <figcaption>Monthly CVEs addressed by Microsoft Patch Tuesday, as reported by CVETodo. Counts are CVEs, not individual KB updates or required server reboots.</figcaption>
+            </figure>
       <ul class="benefits">
         <li><span class="b-ico"><svg class="ico"><use href="#i-network"/></svg></span><h3>One view of a multicloud fleet</h3><p>Azure, on-premises, AWS and Google Cloud machines are assessed together through Azure Arc.</p></li>
         <li><span class="b-ico"><svg class="ico"><use href="#i-search"/></svg></span><h3>Targeted, lower-cost diagnosis</h3><p>Grouped fleet queries run once; deeper log and agent checks run only on exceptions.</p></li>

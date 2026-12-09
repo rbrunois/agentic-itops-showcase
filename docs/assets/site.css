@@ -272,6 +272,9 @@ body > footer p { margin: 0; }
 .chips { list-style: none; margin: 1.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .chips li { padding: .3rem .8rem; border: 1px solid var(--border-muted); border-radius: 999px; background: var(--bg-2); font-size: .82rem; }
 
+.sec-figure { margin: 0 0 2.5rem; }
+.sec-figure img { display: block; width: 100%; max-width: 56rem; height: auto; border: 1px solid var(--border); border-radius: 10px; }
+.sec-figure figcaption { margin-top: .6rem; color: var(--muted); font-size: .88rem; }
 .benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .benefits li { padding: 1.3rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2); }
 .benefits h3 { margin: .9rem 0 .35rem; font-size: 1.05rem; }
