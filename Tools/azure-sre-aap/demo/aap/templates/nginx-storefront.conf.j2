@@ -1,0 +1,41 @@
+# Managed by Ansible Automation Platform - Contoso Storefront {{ storefront_release }}
+# Do not edit by hand. Known-good release: 2.4.0 (listen 80).
+user nginx;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log syslog:server=unix:/dev/log,facility=local7,tag=nginx,severity=warn;
+
+include /usr/share/nginx/modules/*.conf;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+    keepalive_timeout 65;
+
+    # Load balancer probes hit /health every few seconds; keep them out of the access log.
+    map $request_uri $storefront_loggable {
+        /health 0;
+        default 1;
+    }
+    log_format storefront '$remote_addr "$request" $status $body_bytes_sent';
+    access_log syslog:server=unix:/dev/log,facility=local7,tag=nginx_access,severity=info storefront if=$storefront_loggable;
+
+    server {
+        listen {{ storefront_listen_port }} default_server;
+        server_name _;
+        root /srv/storefront;
+
+        location = /health {
+            default_type text/plain;
+        }
+
+        location / {
+            index index.html;
+        }
+    }
+}

@@ -1,0 +1,35 @@
+---
+# STANDARD repair ("Contoso - STANDARD - Orders log level INFO"; the SRE Agent may launch it without approval).
+# Reversible and deletes nothing: sets the log level back to INFO, then succeeds only when the log volume has
+# stopped growing.
+- name: Contoso STANDARD - Orders log level INFO
+  hosts: orders
+  become: true
+  gather_facts: false
+  vars:
+    orders_root: /var/log/contoso-orders
+  tasks:
+    - name: Set the Orders API log level to INFO
+      ansible.builtin.lineinfile:
+        path: /etc/contoso-orders/orders.conf
+        regexp: '^LOG_LEVEL='
+        line: LOG_LEVEL=INFO
+      register: orders_level
+
+    - name: Verify the log volume stopped growing (less than 2 MB in 20 seconds)
+      ansible.builtin.shell: |
+        set -e
+        sleep 8
+        a=$(df --output=used -B1M {{ orders_root }} | tail -n 1 | tr -d ' ')
+        sleep 20
+        b=$(df --output=used -B1M {{ orders_root }} | tail -n 1 | tr -d ' ')
+        echo $((b - a))
+      register: orders_growth
+      changed_when: false
+      failed_when: orders_growth.rc != 0 or (orders_growth.stdout | int) >= 2
+
+    - name: Repair result
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: log level INFO ({{ 'changed from DEBUG' if orders_level is changed else 'already INFO' }});
+          growth {{ orders_growth.stdout }} MB in 20 s; nothing deleted

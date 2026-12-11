@@ -32,16 +32,21 @@ Agentic ITOps Showcase is a collection of AI-powered IT automation use cases tha
 | 09 | [Azure SRE Network Troubleshooting](Tools/azure-sre-network-troubleshooting/README.md) | Correlates VNet Flow Logs, Traffic Analytics, NSGs, and independent application health with Azure SRE Agent; optional additive Connection Monitor | Distinguishes network-policy denial from application failure with evidence-labeled investigation and separately human-approved fault, restoration, and cleanup operations | [Ifeoma Aniagolu](https://github.com/Ifyagolu) |
 | 10 | [Azure VM Lifecycle Transition](Tools/azure-vm-lifecycle-transition/README.md) | Finds VMs and scale sets on End of Life VM size series with Azure SRE Agent, proposes a target family for each with evidence, checks quota, zone availability, and Azure Policy, and reports drift every week | Turns VM size retirements into a per-VM plan that stays current, with read-only analysis and approval-gated pilot resizes | [Aldo Andrade](https://github.com/andrade-aldo) |
 | 11 | [Azure SRE Agent — Camping Store](Tools/azure-sre-camping-store/README.md) | Deploys a self-contained storefront and SRE Agent, investigates an approved memory fault, correlates source code, and drafts customer issue triage | Connects SRE operations, developer diagnosis, and support workflows with read-only agent tools and separately approved operator changes | [AJ Enns](https://github.com/aj-enns) |
+| 12 | [Azure SRE Agent + Red Hat AAP](Tools/azure-sre-aap/README.md) | Investigates private web and disk incidents and executes bounded AAP job templates through private MCP | Separates explicitly pre-approved STANDARD repairs from human-approved disk cleanup, with auditable jobs and verified recovery | [Maintainer](https://github.com/pcayerMS) |
 
 ### Use case types
 
 | Type | Use cases | What you get |
 | --- | --- | --- |
-| Runnable demo | 01, 05, 06, 08, 09, 10, 11 | Scripts, infrastructure as code, sample apps, or reports you can run in a dedicated environment |
+| Runnable demo | 01, 05, 06, 08, 09, 10, 11, 12 | Scripts, infrastructure as code, sample apps, or reports you can run in a dedicated environment |
 | Design or guidance package | 02, 03, 04, 07 | Agent instructions, procedures, templates, diagrams, and illustrative outputs to adapt to your environment |
 
 > [!WARNING]
 > Use cases 05, 06, 09, and 11 deploy billable Azure resources and include deliberate, human-approved fault injection. Use case 11 exposes an unauthenticated demo storefront/API publicly and optionally writes synthetic GitHub issues only with separate operator approval. Use case 08 requires an existing Microsoft Fabric capacity and Azure SRE Agent. The demo lab for use case 10 deploys billable VMs and an Azure SRE Agent. Use a dedicated, non-production subscription and follow each package's cleanup steps.
+>
+> Use case 12 also deploys billable resources and includes approved fault injection.
+> Its resources are private and retained under customer control, without a fixed
+> lab lifetime or automatic removal. Review costs and the package's retention guidance.
 
 ## Getting started
 

@@ -8,6 +8,13 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Azure SRE Agent + Red Hat AAP (`Tools/azure-sre-aap`): a reusable private
+  incident-response lab with Bicep, AAP playbooks, separate STANDARD/NORMAL
+  identities, two custom agents and approval-gated disk cleanup. Includes
+  anonymized configuration, six showcase-styled editable diagrams, operational
+  guides and scoped offline validation. Resource retention is customer-controlled:
+  no fixed lifetime, expiry tags, scheduled shutdown or automatic removal.
+
 - Azure Retirement Readiness: the Microsoft Release Communications MCP Server
   (Azure Updates) is listed as a prerequisite for announced Azure retirements,
   and the agent instructions, README procedure, and site page now use it to

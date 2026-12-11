@@ -1,0 +1,56 @@
+name: Validate Azure SRE AAP
+
+on:
+  push:
+    paths:
+      - "Tools/azure-sre-aap/**"
+      - ".github/workflows/validate-azure-sre-aap.yml"
+  pull_request:
+    paths:
+      - "Tools/azure-sre-aap/**"
+      - ".github/workflows/validate-azure-sre-aap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Offline infrastructure, safety, package and diagrams
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Tools/azure-sre-aap/demo
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Parse PowerShell without executing cloud operations
+        run: |
+          $failed = $false
+          foreach ($script in Get-ChildItem tools, tests -Filter *.ps1) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$null, [ref]$errors) | Out-Null
+            foreach ($item in $errors) {
+              Write-Host "::error file=$($script.FullName)::$($item.Message)"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Compile Bicep without Azure login
+        run: |
+          .\tools\lab.ps1 build
+
+      - name: Run mocked safety and configuration checks
+        run: |
+          .\tests\safety.tests.ps1
+
+      - name: Verify generated diagrams and package paths
+        run: |
+          node .\tools\render-diagrams.mjs --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test .\tests\diagrams.test.mjs .\tests\package.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

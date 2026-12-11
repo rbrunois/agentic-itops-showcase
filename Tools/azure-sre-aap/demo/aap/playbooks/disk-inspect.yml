@@ -1,0 +1,21 @@
+---
+# DIAG ("Contoso - DIAG - Inspect disk usage"; the SRE Agent may launch it). Read-only inspection of one path on
+# the workload servers: filesystem usage, largest folders and files, recent changes, files in use, or a file's
+# details and last lines. Survey: target_path (default /). Launch with a host limit.
+- name: Contoso DIAG - inspect disk usage (read-only)
+  hosts: workloads
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Inspect the path
+      ansible.builtin.script:
+        cmd: "{{ playbook_dir }}/../files/disk-inspect.py"
+        executable: /usr/bin/python3
+      environment:
+        INSPECT_PATH: "{{ target_path | default('/') }}"
+      register: disk_inspect
+      changed_when: false
+
+    - name: Inspection report
+      ansible.builtin.debug:
+        msg: "{{ disk_inspect.stdout_lines }}"

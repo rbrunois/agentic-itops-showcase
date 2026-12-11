@@ -1,0 +1,29 @@
+---
+# NORMAL change ("Contoso - NORMAL - Delete paths"). Only svc-sre-normal may launch it, and SRE Agent shows the human
+# an approval prompt for every launch. Deletes the paths the human chose on exactly one workload server; the
+# protections are fixed in disk-delete.py. Survey: paths (one absolute path per line). Launch with a host limit.
+- name: Contoso NORMAL - delete paths
+  hosts: workloads
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require exactly one host and at least one path
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - (paths | default('') | string | trim | length) > 0
+        fail_msg: Launch with a limit that matches exactly one server, and give at least one path.
+        quiet: true
+      run_once: true
+
+    - name: Delete the chosen paths
+      ansible.builtin.script:
+        cmd: "{{ playbook_dir }}/../files/disk-delete.py"
+        executable: /usr/bin/python3
+      environment:
+        DELETE_PATHS: "{{ paths if paths is string else paths | join('\n') }}"
+      register: disk_delete
+
+    - name: Deletion report
+      ansible.builtin.debug:
+        msg: "{{ ['host=' ~ inventory_hostname] + disk_delete.stdout_lines }}"

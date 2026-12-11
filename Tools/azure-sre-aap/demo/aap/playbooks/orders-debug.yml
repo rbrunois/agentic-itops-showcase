@@ -1,0 +1,18 @@
+---
+# Scenario B fault ("Contoso - CHANGE - Orders DEBUG logging", launched by the presenter; the SRE Agent sees its
+# history). A plausible change: the payments team turns on DEBUG to troubleshoot a payment issue and leaves it on.
+# The service then dumps its order cache and writes verbose request traces to the log volume.
+- name: Contoso CHANGE - Orders DEBUG logging (payments troubleshooting PAY-4471)
+  hosts: orders
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Set the Orders API log level to DEBUG
+      ansible.builtin.lineinfile:
+        path: /etc/contoso-orders/orders.conf
+        regexp: '^LOG_LEVEL='
+        line: LOG_LEVEL=DEBUG
+
+    - name: Change note
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: Orders API log level DEBUG for payments troubleshooting (ticket PAY-4471)"

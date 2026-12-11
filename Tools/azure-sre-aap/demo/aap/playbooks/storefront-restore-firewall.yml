@@ -1,0 +1,30 @@
+---
+# STANDARD repair, firewall variant ("Contoso - STANDARD - Restore web firewall"; the SRE Agent may launch it).
+# Allows HTTP in the public zone, permanently and at runtime (covers both an AAP hardening run and an
+# out-of-band runtime change), then succeeds only when /health answers 200. Changes nothing else.
+- name: Contoso STANDARD - restore web firewall
+  hosts: storefront
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Allow HTTP permanently and at runtime
+      ansible.builtin.shell: |
+        set -e
+        changed=no
+        if ! firewall-cmd --permanent --query-service=http >/dev/null; then firewall-cmd --permanent --add-service=http >/dev/null; changed=yes; fi
+        if ! firewall-cmd --query-service=http >/dev/null; then firewall-cmd --add-service=http >/dev/null; changed=yes; fi
+        echo "$changed"
+      register: storefront_firewall
+      changed_when: storefront_firewall.stdout == 'yes'
+
+    - name: Verify /health answers 200 locally
+      ansible.builtin.uri:
+        url: http://localhost/health
+      register: storefront_health
+      retries: 5
+      delay: 3
+      until: storefront_health.status == 200
+
+    - name: Repair result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: HTTP {{ 'allowed again' if storefront_firewall is changed else 'already allowed' }}; /health 200"

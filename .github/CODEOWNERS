@@ -7,6 +7,7 @@
 /Tools/microsoft-fabric-monitoring/       @franmer2 @rbrunois
 /Tools/azure-vm-lifecycle-transition/     @andrade-aldo @rbrunois
 /Tools/azure-sre-camping-store/           @aj-enns
+/Tools/azure-sre-aap/                     @pcayerMS @rbrunois
 /docs/azure-sre-camping-store/            @aj-enns
 /.github/workflows/validate-sre-incident-response.yml         @jnephtali-msft @rbrunois
 /.github/workflows/validate-sre-network-troubleshooting.yml   @rbrunois

@@ -1,0 +1,22 @@
+%% Governance | permissions enforce the boundary
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph agentboundary["AZURE SRE AGENT"]
+    read["Read-only ARM / KQL / metrics<br/>No SSH, Run Command or VM writes"]
+    webagent["web-responder / Autonomous<br/>aap-job-management only"]
+    review["disk-responder / Review<br/>Human picks; one approval per delete"]
+  end
+  subgraph gateway["SEPARATE TOKENS + TOOL POLICIES"]
+    std["aap-job-management / svc-sre-std<br/>DIAG + reversible STANDARD"]
+    normal["aap-normal-changes / svc-sre-normal<br/>Launch requires approval"]
+    no["No public MCP fallback<br/>No auto-elevation / OBO workaround"]
+  end
+  subgraph aapboundary["AAP RBAC + JOB AUDIT"]
+    separate["Presenter RESET / CHANGE templates<br/>Not launchable by the agents"]
+    jobsstd["Evidence / inspect disk / config /<br/>firewall / log level INFO"]
+    jobsnormal["Delete paths chosen by the human<br/>Deny or no approval =&gt; no job launched"]
+  end
+  webagent -->|"Allowed"| std
+  std -->|"RBAC"| jobsstd
+  review -->|"Approve"| normal
+  normal -->|"RBAC"| jobsnormal
