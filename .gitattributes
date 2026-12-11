@@ -4,6 +4,8 @@
 *.sh  text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+*.excalidraw text eol=lf
+*.mmd text eol=lf
 
 *.png binary
 *.jpg binary
