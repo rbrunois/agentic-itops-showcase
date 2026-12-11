@@ -14,6 +14,8 @@ use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   anonymized configuration, six showcase-styled editable diagrams, operational
   guides and scoped offline validation. Resource retention is customer-controlled:
   no fixed lifetime, expiry tags, scheduled shutdown or automatic removal.
+  Its site page (`docs/azure-sre-aap/`) follows the shared use-case template,
+  with an architecture diagram of the web and disk incident paths.
 
 - Azure Retirement Readiness: the Microsoft Release Communications MCP Server
   (Azure Updates) is listed as a prerequisite for announced Azure retirements,
