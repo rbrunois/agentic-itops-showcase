@@ -1,0 +1,23 @@
+---
+# Scenario A fault, variant "firewall" ("Contoso - HARDENING - Web firewall baseline", launched by the presenter).
+# A plausible hardening run that reduces the public zone to SSH only and forgets the web service, so the
+# load balancer probes are rejected on every backend. Rejected packets are logged (kernel, firewalld LogDenied).
+- name: Contoso HARDENING - web firewall baseline
+  hosts: storefront
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Reduce the public zone to SSH only and log rejected packets
+      ansible.builtin.shell: |
+        set -e
+        firewall-cmd --permanent --remove-service=http >/dev/null || true
+        firewall-cmd --permanent --remove-service=cockpit >/dev/null || true
+        firewall-cmd --set-log-denied=unicast >/dev/null
+        firewall-cmd --reload >/dev/null
+        firewall-cmd --list-services
+      register: hardening_services
+      changed_when: true
+
+    - name: Hardening result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: public zone services now: {{ hardening_services.stdout }}"

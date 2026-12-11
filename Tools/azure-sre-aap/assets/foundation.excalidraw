@@ -1,0 +1,690 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "showcase-diagram-generator",
+  "elements": [
+    {
+      "id": "title",
+      "type": "text",
+      "x": 40,
+      "y": 20,
+      "width": 1500,
+      "height": 60,
+      "text": "Foundation | Bastion to private jumpbox",
+      "originalText": "Foundation | Bastion to private jumpbox",
+      "fontSize": 24,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "x": 40,
+      "y": 55,
+      "width": 1500,
+      "height": 35,
+      "text": "Bastion browser access to a private jumpbox; private Key Vault; NAT egress only | AAP hosts and SRE Agent: see aap-platform diagram",
+      "originalText": "Bastion browser access to a private jumpbox; private Key Vault; NAT egress only | AAP hosts and SRE Agent: see aap-platform diagram",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "presenter",
+      "type": "rectangle",
+      "x": 70,
+      "y": 160,
+      "width": 340,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#9e9e9e",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "presenter-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "presenter-text",
+      "type": "text",
+      "x": 82,
+      "y": 170,
+      "width": 316,
+      "height": 80,
+      "text": "Presenter Azure portal\nHTTPS 443; Entra sign-in",
+      "originalText": "Presenter Azure portal\nHTTPS 443; Entra sign-in",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "presenter",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "rg",
+      "type": "rectangle",
+      "x": 40,
+      "y": 350,
+      "width": 1520,
+      "height": 500,
+      "angle": 0,
+      "strokeColor": "#6b6f7a",
+      "backgroundColor": "#2a2c35",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": []
+    },
+    {
+      "id": "rg-text",
+      "type": "text",
+      "x": 600,
+      "y": 358,
+      "width": 948,
+      "height": 35,
+      "text": "rg-contoso-sre-aap-swc | standalone workload subscription",
+      "originalText": "rg-contoso-sre-aap-swc | standalone workload subscription",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "bastion",
+      "type": "rectangle",
+      "x": 70,
+      "y": 440,
+      "width": 340,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#29b6f6",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "bastion-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "bastion-text",
+      "type": "text",
+      "x": 82,
+      "y": 450,
+      "width": 316,
+      "height": 80,
+      "text": "bas-contoso-sre-aap\nBastion Basic / public ingress",
+      "originalText": "bas-contoso-sre-aap\nBastion Basic / public ingress",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "bastion",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "jump",
+      "type": "rectangle",
+      "x": 620,
+      "y": 440,
+      "width": 420,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#29b6f6",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "jump-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "jump-text",
+      "type": "text",
+      "x": 632,
+      "y": 450,
+      "width": 396,
+      "height": 80,
+      "text": "vm-contoso-sre-aap-jump\nPrivate NIC / Trusted Launch",
+      "originalText": "vm-contoso-sre-aap-jump\nPrivate NIC / Trusted Launch",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "jump",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "nat",
+      "type": "rectangle",
+      "x": 620,
+      "y": 680,
+      "width": 420,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#29b6f6",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "nat-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "nat-text",
+      "type": "text",
+      "x": 632,
+      "y": 690,
+      "width": 396,
+      "height": 80,
+      "text": "ng-contoso-sre-aap-hub\nOutbound only; no inbound listener",
+      "originalText": "ng-contoso-sre-aap-hub\nOutbound only; no inbound listener",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "nat",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "vault",
+      "type": "rectangle",
+      "x": 1170,
+      "y": 440,
+      "width": 340,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#29b6f6",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "vault-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "vault-text",
+      "type": "text",
+      "x": 1182,
+      "y": 450,
+      "width": 316,
+      "height": 80,
+      "text": "Private Key Vault\nPrivate endpoint / operator RBAC",
+      "originalText": "Private Key Vault\nPrivate endpoint / operator RBAC",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "vault",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "dns",
+      "type": "rectangle",
+      "x": 1170,
+      "y": 680,
+      "width": 340,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#29b6f6",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "dns-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "dns-text",
+      "type": "text",
+      "x": 1182,
+      "y": 690,
+      "width": 316,
+      "height": 80,
+      "text": "Azure Private DNS\nprivatelink.vaultcore.azure.net",
+      "originalText": "Azure Private DNS\nprivatelink.vaultcore.azure.net",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "dns",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "internet",
+      "type": "rectangle",
+      "x": 620,
+      "y": 160,
+      "width": 420,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#9e9e9e",
+      "backgroundColor": "#14151a",
+      "fillStyle": "solid",
+      "strokeStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "boundElements": [
+        {
+          "id": "internet-text",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "id": "internet-text",
+      "type": "text",
+      "x": 632,
+      "y": 170,
+      "width": 396,
+      "height": 80,
+      "text": "Azure portal / updates / registries\nPublic managed-service endpoints",
+      "originalText": "Azure portal / updates / registries\nPublic managed-service endpoints",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "internet",
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-0",
+      "type": "arrow",
+      "x": 240,
+      "y": 260,
+      "angle": 0,
+      "width": 0,
+      "height": 180,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          180
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-0-label",
+      "type": "text",
+      "x": 200,
+      "y": 290,
+      "width": 240,
+      "height": 35,
+      "text": "TLS 443",
+      "originalText": "TLS 443",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-1",
+      "type": "arrow",
+      "x": 410,
+      "y": 495,
+      "angle": 0,
+      "width": 210,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          210,
+          0
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-1-label",
+      "type": "text",
+      "x": 405,
+      "y": 440,
+      "width": 240,
+      "height": 35,
+      "text": "Private RDP 3389",
+      "originalText": "Private RDP 3389",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-2",
+      "type": "arrow",
+      "x": 1040,
+      "y": 495,
+      "angle": 0,
+      "width": 130,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          130,
+          0
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-2-label",
+      "type": "text",
+      "x": 995,
+      "y": 440,
+      "width": 240,
+      "height": 35,
+      "text": "TLS 443",
+      "originalText": "TLS 443",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-3",
+      "type": "arrow",
+      "x": 830,
+      "y": 550,
+      "angle": 0,
+      "width": 0,
+      "height": 130,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          130
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-3-label",
+      "type": "text",
+      "x": 820,
+      "y": 600,
+      "width": 240,
+      "height": 35,
+      "text": "Approved egress",
+      "originalText": "Approved egress",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-4",
+      "type": "arrow",
+      "x": 620,
+      "y": 735,
+      "angle": 0,
+      "width": 100,
+      "height": 525,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -100,
+          0
+        ],
+        [
+          -100,
+          -525
+        ],
+        [
+          0,
+          -525
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-4-label",
+      "type": "text",
+      "x": 400,
+      "y": 580,
+      "width": 240,
+      "height": 35,
+      "text": "Explicit NAT",
+      "originalText": "Explicit NAT",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "edge-5",
+      "type": "arrow",
+      "x": 1340,
+      "y": 680,
+      "angle": 0,
+      "width": 0,
+      "height": 130,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -130
+        ]
+      ],
+      "strokeColor": "#29b6f6",
+      "strokeWidth": 2,
+      "fillStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "edge-5-label",
+      "type": "text",
+      "x": 1320,
+      "y": 600,
+      "width": 240,
+      "height": 35,
+      "text": "Private resolution",
+      "originalText": "Private resolution",
+      "fontSize": 14,
+      "fontFamily": 2,
+      "strokeColor": "#e6e6e6",
+      "backgroundColor": "transparent",
+      "angle": 0,
+      "opacity": 100,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#1e1f26"
+  },
+  "files": {}
+}

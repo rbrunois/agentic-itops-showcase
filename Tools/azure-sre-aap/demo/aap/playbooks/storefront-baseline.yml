@@ -1,0 +1,135 @@
+---
+# Presenter only ("Presenter - RESET - Storefront baseline"; no role grants the SRE Agent account this template).
+# Builds the Contoso Storefront web tier and resets every scenario A fault: known-good nginx config on port 80,
+# firewalld allowing HTTP, correct SELinux labels, original content. Ends only when /health answers 200 on each host.
+- name: Presenter RESET - Contoso Storefront baseline
+  hosts: storefront
+  become: true
+  gather_facts: true
+  vars:
+    storefront_release: "2.4.0"
+    storefront_listen_port: 80
+    storefront_root: /srv/storefront
+  tasks:
+    - name: Install the web tier packages
+      ansible.builtin.dnf:
+        name:
+          - nginx
+          - firewalld
+          - policycoreutils-python-utils
+          - audit
+          # Provides /etc/audit/plugins.d/syslog.conf (not in the Azure RHEL image).
+          - audispd-plugins
+        state: present
+
+    - name: Label the storefront content path for nginx (persistent SELinux rule)
+      ansible.builtin.shell: |
+        set -e
+        if semanage fcontext -l | grep -q '^/srv/storefront(/\.\*)?  *all files  *system_u:object_r:httpd_sys_content_t'; then
+          echo present
+        else
+          semanage fcontext -a -t httpd_sys_content_t '/srv/storefront(/.*)?'
+          echo added
+        fi
+      register: storefront_fcontext
+      changed_when: "'added' in storefront_fcontext.stdout"
+
+    - name: Remove any staging leftovers from the content variant
+      ansible.builtin.file:
+        path: /srv/storefront-staging
+        state: absent
+
+    - name: Content directory
+      ansible.builtin.file:
+        path: "{{ storefront_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+        setype: httpd_sys_content_t
+
+    - name: Storefront page
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/storefront-index.html.j2"
+        dest: "{{ storefront_root }}/index.html"
+        owner: root
+        group: root
+        mode: "0644"
+        setype: httpd_sys_content_t
+
+    - name: Health page
+      ansible.builtin.copy:
+        content: "OK\n"
+        dest: "{{ storefront_root }}/health"
+        owner: root
+        group: root
+        mode: "0644"
+        setype: httpd_sys_content_t
+
+    - name: Restore labels on everything under the content path
+      ansible.builtin.command: restorecon -Rv {{ storefront_root }}
+      register: storefront_restorecon
+      changed_when: storefront_restorecon.stdout | length > 0
+
+    - name: Known-good nginx configuration
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/nginx-storefront.conf.j2"
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nginx -t -c %s
+
+    - name: Send SELinux denials to syslog (Azure Monitor collects them)
+      ansible.builtin.lineinfile:
+        path: /etc/audit/plugins.d/syslog.conf
+        regexp: '^active\s*='
+        line: active = yes
+      register: storefront_audit_plugin
+
+    # auditd refuses systemctl restart; SIGHUP makes audit 3.x reload its plugins.
+    - name: Reload auditd so the syslog plugin starts
+      ansible.builtin.shell: |
+        if command -v service >/dev/null 2>&1; then
+          service auditd restart
+        else
+          systemctl kill --signal=SIGHUP auditd
+        fi
+      when: storefront_audit_plugin is changed
+      changed_when: true
+
+    - name: Firewall running
+      ansible.builtin.systemd:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Firewall allows HTTP (permanent and runtime) and logs rejected packets
+      ansible.builtin.shell: |
+        set -e
+        changed=no
+        if ! firewall-cmd --permanent --query-service=http >/dev/null; then firewall-cmd --permanent --add-service=http >/dev/null; changed=yes; fi
+        if [ "$(firewall-cmd --get-log-denied)" != "unicast" ]; then firewall-cmd --set-log-denied=unicast >/dev/null; changed=yes; fi
+        if ! firewall-cmd --query-service=http >/dev/null; then firewall-cmd --reload >/dev/null; changed=yes; fi
+        echo "$changed"
+      register: storefront_firewall
+      changed_when: storefront_firewall.stdout == 'yes'
+
+    - name: nginx enabled and restarted on the known-good configuration
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+        enabled: true
+
+    - name: Health answers 200 locally
+      ansible.builtin.uri:
+        url: http://localhost/health
+        return_content: true
+      register: storefront_health
+      retries: 5
+      delay: 3
+      until: storefront_health.status == 200
+
+    - name: Baseline result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: storefront {{ storefront_release }} healthy on port {{ storefront_listen_port }}"

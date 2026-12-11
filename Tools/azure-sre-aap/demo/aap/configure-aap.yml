@@ -1,0 +1,467 @@
+---
+# Configures the Contoso demo objects in AAP and manages the SRE Agent's two MCP tokens.
+# Run on aap01 from the home directory (not the bundle directory, whose ansible.cfg logs to disk):
+#   ANSIBLE_COLLECTIONS_PATH=$(echo ~/ansible-automation-platform-containerized-setup-bundle-2.7-*/collections) \
+#     ansible-playbook -i localhost, ~/configure-aap.yml
+# Rerunnable: objects converge and the project syncs the latest playbooks from GitHub. Two service accounts, one
+# token each: svc-sre-std (DIAG and STANDARD templates; connector aap-job-management) and svc-sre-normal (NORMAL
+# templates only; connector aap-normal-changes, where every launch needs a human approval). An existing token is
+# kept (its connector keeps working); one is minted only when its account has none, or with -e rotate_token=true
+# (std) / -e rotate_normal_token=true (normal), which revokes the earlier one and prints a verified new one once.
+# Nothing secret is written to disk.
+- name: Configure AAP for the SRE Agent gate and the Contoso scenarios
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_prompt:
+    - name: aap_admin_password
+      prompt: AAP admin password (laptop - .\tools\clip.ps1 aap-admin-password)
+      private: true
+    - name: github_pat
+      prompt: Read-only GitHub PAT for a private project (Enter for a public project or to keep the stored credential)
+      private: true
+  vars:
+    lab_domain: "{{ lookup('ansible.builtin.env', 'LAB_DOMAIN') }}"
+    gateway_url: "https://aap.{{ lab_domain }}"
+    org: Contoso
+    repo_url: "{{ lookup('ansible.builtin.env', 'LAB_REPO_URL') }}"
+    repo_branch: main
+    repo_private: false
+    project_path: Tools/azure-sre-aap/demo
+    rotate_token: false
+    rotate_normal_token: false
+    platform_hosts:
+      - "aap.{{ lab_domain }}"
+      - "mcp.{{ lab_domain }}"
+    storefront_hosts:
+      - "storefront-web-01.{{ lab_domain }}"
+      - "storefront-web-02.{{ lab_domain }}"
+    orders_hosts:
+      - "orders-app-01.{{ lab_domain }}"
+    sre_launch_role: Contoso SRE Agent - launch only
+    sre_view_role: Contoso SRE Agent - view only
+    # One service account and token per approval tier. "grant_key" names the job_templates field holding that
+    # account's grant. The std description is unchanged from earlier runs so its existing token is recognized.
+    sre_tiers:
+      - user: svc-sre-std
+        last_name: Standard
+        grant_key: grant
+        token_description: SRE Agent MCP (showcase)
+        rotate: "{{ rotate_token }}"
+        connector: aap-job-management
+      - user: svc-sre-normal
+        last_name: Normal changes
+        grant_key: normal
+        token_description: SRE Agent MCP NORMAL (showcase)
+        rotate: "{{ rotate_normal_token }}"
+        connector: aap-normal-changes
+    surveys:
+      disk_inspect:
+        name: Inspect disk usage
+        description: Read-only inspection of one path on the servers given as limit
+        spec:
+          - question_name: Path to inspect
+            question_description: An absolute folder or file path (default /)
+            variable: target_path
+            type: text
+            default: /
+            min: 1
+            max: 1024
+            required: false
+      disk_delete:
+        name: Delete paths
+        description: Files or folders the human chose; protected paths are refused by the playbook
+        spec:
+          - question_name: Paths to delete
+            question_description: Absolute paths, one per line
+            variable: paths
+            type: textarea
+            min: 1
+            max: 4096
+            required: true
+    # Templates removed from AAP when this playbook runs (retired scenario content).
+    retired_job_templates:
+      - Contoso - DIAG - Orders log evidence
+      - Contoso - NORMAL - Orders log cleanup
+      - Contoso - STANDARD - Restore web SELinux contexts
+      - Contoso - CONTENT - Publish holiday catalog
+    # grant (svc-sre-std) and normal (svc-sre-normal): launch = the account may run it; view = it sees the template
+    # and its job history (change evidence) but cannot run it; absent or none = invisible to that account.
+    job_templates:
+      - name: Contoso - DIAG - Host health
+        playbook: aap/playbooks/diag-host-health.yml
+        become: false
+        grant: launch
+      - name: Contoso - REMEDIATE - Restart time sync
+        playbook: aap/playbooks/remediate-restart-timesync.yml
+        become: true
+        grant: none
+      - name: Contoso - DIAG - Storefront evidence
+        playbook: aap/playbooks/storefront-evidence.yml
+        become: true
+        grant: launch
+      - name: Contoso - STANDARD - Restore storefront config
+        playbook: aap/playbooks/storefront-restore-config.yml
+        become: true
+        grant: launch
+      - name: Contoso - STANDARD - Restore web firewall
+        playbook: aap/playbooks/storefront-restore-firewall.yml
+        become: true
+        grant: launch
+      - name: Contoso - RELEASE - Storefront 2.4.1
+        playbook: aap/playbooks/storefront-release.yml
+        become: true
+        grant: view
+      - name: Contoso - HARDENING - Web firewall baseline
+        playbook: aap/playbooks/storefront-hardening.yml
+        become: true
+        grant: view
+      - name: Presenter - RESET - Storefront baseline
+        playbook: aap/playbooks/storefront-baseline.yml
+        become: true
+        grant: none
+      - name: Contoso - DIAG - Inspect disk usage
+        playbook: aap/playbooks/disk-inspect.yml
+        become: true
+        grant: launch
+        survey: disk_inspect
+      - name: Contoso - STANDARD - Orders log level INFO
+        playbook: aap/playbooks/orders-loglevel-info.yml
+        become: true
+        grant: launch
+      - name: Contoso - CHANGE - Orders DEBUG logging
+        playbook: aap/playbooks/orders-debug.yml
+        become: true
+        grant: view
+      - name: Contoso - NORMAL - Delete paths
+        playbook: aap/playbooks/disk-delete.yml
+        become: true
+        grant: none
+        normal: launch
+        survey: disk_delete
+      - name: Presenter - RESET - Orders baseline
+        playbook: aap/playbooks/orders-baseline.yml
+        become: true
+        grant: none
+      - name: Presenter - SETUP - Lab time zone
+        playbook: aap/playbooks/presenter-timezone.yml
+        become: true
+        grant: none
+  module_defaults:
+    group/ansible.platform.gateway:
+      aap_hostname: "{{ gateway_url }}"
+      aap_username: admin
+      aap_password: "{{ aap_admin_password }}"
+    group/ansible.controller.controller:
+      controller_host: "{{ gateway_url }}"
+      controller_username: admin
+      controller_password: "{{ aap_admin_password }}"
+  tasks:
+    - name: Require explicit deployment DNS and source repository before contacting AAP
+      ansible.builtin.assert:
+        that:
+          - lab_domain is match('^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')
+          - lab_domain is not search('(^|\.)(example|invalid|test|localhost|local)$|(^|\.)example\.(com|net|org)$')
+          - repo_url is match('^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+          - "'YOUR-ORG' not in repo_url"
+          - project_path is match('^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$')
+        fail_msg: Set LAB_DOMAIN to your controlled zone and LAB_REPO_URL to your reviewed showcase repository; use a relative project_path.
+        quiet: true
+
+    - name: Refuse an empty admin password
+      ansible.builtin.assert:
+        that: aap_admin_password | length > 0
+        quiet: true
+
+    - name: Organization
+      ansible.platform.organization:
+        name: "{{ org }}"
+        description: Fictitious customer for the SRE Agent + AAP demo
+
+    - name: Look up the service users
+      ansible.builtin.uri:
+        url: "{{ gateway_url }}/api/gateway/v1/users/?username={{ item.user }}"
+        user: admin
+        password: "{{ aap_admin_password }}"
+        force_basic_auth: true
+      loop: "{{ sre_tiers }}"
+      loop_control:
+        label: "{{ item.user }}"
+      register: sre_user_lookup
+
+    - name: Map existing service users to their IDs
+      ansible.builtin.set_fact:
+        sre_user_ids: "{{ sre_user_ids | default({}) | combine({item.item.user: item.json.results[0].id}) }}"
+      loop: "{{ sre_user_lookup.results }}"
+      loop_control:
+        label: "{{ item.item.user }}"
+      when: item.json.results | default([]) | length > 0
+
+    - name: List gateway tokens
+      ansible.builtin.uri:
+        url: "{{ gateway_url }}/api/gateway/v1/tokens/?page_size=200"
+        user: admin
+        password: "{{ aap_admin_password }}"
+        force_basic_auth: true
+      register: existing_tokens
+
+    - name: Find earlier SRE Agent tokens of each service user
+      ansible.builtin.set_fact:
+        existing_sre_tokens: >-
+          {{ existing_sre_tokens | default({}) | combine({item.0.user:
+             (existing_sre_tokens | default({})).get(item.0.user, []) + [item.1.id]}) }}
+      loop: "{{ sre_tiers | product(existing_tokens.json.results | default([])) | list }}"
+      loop_control:
+        label: "{{ item.0.user }}: token {{ item.1.id }}"
+      when:
+        - item.0.user in (sre_user_ids | default({}))
+        - item.1.description | default('') == item.0.token_description
+        - (item.1.user | default(none)) == sre_user_ids[item.0.user] or
+          (item.1.summary_fields.user.username | default('')) == item.0.user
+
+    - name: Decide which tokens to mint (account without a token, or rotation requested)
+      ansible.builtin.set_fact:
+        mint_users: "{{ mint_users | default([]) + [item.user] }}"
+        revoke_token_ids: "{{ revoke_token_ids | default([]) + (existing_sre_tokens | default({})).get(item.user, []) }}"
+      loop: "{{ sre_tiers }}"
+      loop_control:
+        label: "{{ item.user }}"
+      when: item.rotate | bool or (existing_sre_tokens | default({})).get(item.user, []) | length == 0
+
+    - name: Generate one-time passwords for the service users (never stored)
+      ansible.builtin.set_fact:
+        sre_passwords: >-
+          {{ sre_passwords | default({}) | combine({item.user:
+             lookup('ansible.builtin.password', '/dev/null', length=40, chars=['ascii_letters', 'digits'])}) }}
+      loop: "{{ sre_tiers }}"
+      no_log: true
+
+    # A password is only (re)set when that account's token is minted, so a kept token is never disturbed.
+    - name: Service users for the SRE Agent (no superuser, no organization role)
+      ansible.platform.user:
+        username: "{{ item.user }}"
+        first_name: SRE Agent
+        last_name: "{{ item.last_name }}"
+        password: "{{ sre_passwords[item.user] }}"
+        update_secrets: "{{ item.user in (mint_users | default([])) }}"
+        is_superuser: false
+      loop: "{{ sre_tiers }}"
+      no_log: true
+
+    # The gateway syncs the organization to the controller; retry until it is visible there.
+    - name: Machine credential for the managed hosts (key installed on aap01 in install step 4)
+      ansible.controller.credential:
+        name: Contoso Lab - aapadmin SSH
+        organization: "{{ org }}"
+        credential_type: Machine
+        inputs:
+          username: aapadmin
+          ssh_key_data: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/id_ed25519') }}"
+      register: machine_credential
+      until: machine_credential is succeeded
+      retries: 12
+      delay: 10
+
+    - name: Source control credential (read-only GitHub PAT; skipped when the prompt was left empty)
+      ansible.controller.credential:
+        name: Contoso GitHub - read-only PAT
+        organization: "{{ org }}"
+        credential_type: Source Control
+        inputs:
+          username: x-access-token
+          password: "{{ github_pat }}"
+      when: repo_private | bool and github_pat | length > 0
+      no_log: true
+
+    - name: Inventory
+      ansible.controller.inventory:
+        name: Contoso Lab
+        organization: "{{ org }}"
+
+    - name: Managed hosts
+      ansible.controller.host:
+        name: "{{ item }}"
+        inventory: Contoso Lab
+      loop: "{{ platform_hosts + storefront_hosts + orders_hosts }}"
+
+    - name: Storefront group (scenario A); every storefront playbook targets only this group
+      ansible.controller.group:
+        name: storefront
+        inventory: Contoso Lab
+        hosts: "{{ storefront_hosts }}"
+
+    - name: Orders group (scenario B); every orders playbook targets only this group
+      ansible.controller.group:
+        name: orders
+        inventory: Contoso Lab
+        hosts: "{{ orders_hosts }}"
+
+    - name: Workloads group (the generic disk templates target only this group, never the AAP or MCP hosts)
+      ansible.controller.group:
+        name: workloads
+        inventory: Contoso Lab
+        hosts: "{{ storefront_hosts + orders_hosts }}"
+
+    - name: Remove retired job templates
+      ansible.controller.job_template:
+        name: "{{ item }}"
+        organization: "{{ org }}"
+        state: absent
+      loop: "{{ retired_job_templates }}"
+
+    - name: Project from the configured showcase repository (syncs playbooks and waits)
+      ansible.controller.project:
+        name: Contoso Lab Playbooks
+        organization: "{{ org }}"
+        scm_type: git
+        scm_url: "{{ repo_url }}"
+        scm_branch: "{{ repo_branch }}"
+        credential: "{{ 'Contoso GitHub - read-only PAT' if repo_private | bool else '' }}"
+        scm_clean: true
+        update_project: true
+        wait: true
+
+    - name: Job templates
+      ansible.controller.job_template:
+        name: "{{ item.name }}"
+        organization: "{{ org }}"
+        job_type: run
+        inventory: Contoso Lab
+        project: Contoso Lab Playbooks
+        playbook: "{{ project_path }}/{{ item.playbook }}"
+        credentials:
+          - Contoso Lab - aapadmin SSH
+        become_enabled: "{{ item.become }}"
+        ask_limit_on_launch: true
+        survey_enabled: "{{ item.survey is defined }}"
+        survey_spec: "{{ surveys[item.survey] if item.survey is defined else omit }}"
+        timeout: 300
+      loop: "{{ job_templates }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: created_templates
+
+    - name: Launch-only role (view and execute a job template; nothing else)
+      ansible.controller.role_definition:
+        name: "{{ sre_launch_role }}"
+        description: SRE Agent may see and launch an assigned job template, and read its jobs
+        content_type: awx.jobtemplate
+        permissions:
+          - awx.view_jobtemplate
+          - awx.execute_jobtemplate
+
+    - name: View-only role (see a job template and its job history; cannot launch)
+      ansible.controller.role_definition:
+        name: "{{ sre_view_role }}"
+        description: SRE Agent may see an assigned job template and its jobs as change evidence
+        content_type: awx.jobtemplate
+        permissions:
+          - awx.view_jobtemplate
+
+    # The gateway syncs new users to the controller; retry until the user is visible there.
+    - name: Grant each service user its role on each granted template
+      ansible.controller.role_user_assignment:
+        role_definition: "{{ sre_launch_role if item.0.item[item.1.grant_key] == 'launch' else sre_view_role }}"
+        object_id: "{{ item.0.id }}"
+        user: "{{ item.1.user }}"
+      loop: "{{ created_templates.results | product(sre_tiers) | list }}"
+      loop_control:
+        label: "{{ item.1.user }} {{ item.0.item[item.1.grant_key] | default('none') }}: {{ item.0.item.name }}"
+      when: item.0.item[item.1.grant_key] | default('none') in ['launch', 'view']
+      register: sre_grant
+      until: sre_grant is succeeded
+      retries: 12
+      delay: 10
+
+    - name: Keep existing tokens (their connectors need no change)
+      ansible.builtin.debug:
+        msg: >-
+          Kept {{ existing_sre_tokens[item.user] | length }} existing SRE Agent token(s) for {{ item.user }};
+          the MCP connector {{ item.connector }} is unchanged.
+      loop: "{{ sre_tiers }}"
+      loop_control:
+        label: "{{ item.user }}"
+      when: item.user not in (mint_users | default([]))
+
+    - name: Mint, verify and show new tokens
+      when: mint_users | default([]) | length > 0
+      block:
+        - name: Revoke earlier tokens of the accounts being re-minted
+          ansible.builtin.uri:
+            url: "{{ gateway_url }}/api/gateway/v1/tokens/{{ item }}/"
+            method: DELETE
+            user: admin
+            password: "{{ aap_admin_password }}"
+            force_basic_auth: true
+            status_code: [204]
+          loop: "{{ revoke_token_ids | default([]) }}"
+          loop_control:
+            label: "token {{ item }}"
+
+        - name: Mint each new token as its service user (write scope is needed to launch)
+          ansible.platform.token:
+            description: "{{ item.token_description }}"
+            scope: write
+            aap_username: "{{ item.user }}"
+            aap_password: "{{ sre_passwords[item.user] }}"
+          loop: "{{ sre_tiers | selectattr('user', 'in', mint_users) | list }}"
+          register: sre_tokens
+          no_log: true
+
+        - name: Verify each token before revealing it
+          block:
+            - name: Identify each token owner
+              ansible.builtin.uri:
+                url: "{{ gateway_url }}/api/gateway/v1/me/"
+                headers:
+                  Authorization: "Bearer {{ item.ansible_facts.aap_token.token }}"
+              loop: "{{ sre_tokens.results }}"
+              register: token_owners
+              no_log: true
+
+            - name: List the job templates each token can see
+              ansible.builtin.uri:
+                url: "{{ gateway_url }}/api/controller/v2/job_templates/?page_size=200"
+                headers:
+                  Authorization: "Bearer {{ item.ansible_facts.aap_token.token }}"
+              loop: "{{ sre_tokens.results }}"
+              register: token_templates
+              no_log: true
+
+            - name: Require the right owner and exactly the granted templates
+              ansible.builtin.assert:
+                that:
+                  - (item.0.json.results[0] if 'results' in item.0.json else item.0.json).username == item.0.item.item.user
+                  - item.1.json.results | map(attribute='name') | sort ==
+                    job_templates | selectattr(item.0.item.item.grant_key, 'defined')
+                    | selectattr(item.0.item.item.grant_key, 'in', ['launch', 'view']) | map(attribute='name') | sort
+                fail_msg: The token of {{ item.0.item.item.user }} is not limited to that account and its granted templates.
+                quiet: true
+              loop: "{{ token_owners.results | zip(token_templates.results) | list }}"
+              loop_control:
+                label: "{{ item.0.item.item.user }}"
+          rescue:
+            - name: Revoke the unverified tokens
+              ansible.platform.token:
+                existing_token_id: "{{ item.ansible_facts.aap_token.id }}"
+                state: absent
+              loop: "{{ sre_tokens.results }}"
+              no_log: true
+
+            - name: Stop without revealing them
+              ansible.builtin.fail:
+                msg: A new token failed verification; all new tokens were revoked. Nothing was printed.
+
+        - name: Show each new token once - copy it now; it cannot be displayed again
+          ansible.builtin.debug:
+            msg: "Connector {{ item.item.connector }} ({{ item.item.user }}): {{ item.ansible_facts.aap_token.token }}"
+          loop: "{{ sre_tokens.results }}"
+          loop_control:
+            label: "{{ item.item.user }}"
+
+        - name: Next step
+          ansible.builtin.debug:
+            msg: >-
+              In sre.azure.com set each token above as the Bearer token of its MCP connector (same URL for both:
+              https://mcp.{{ lab_domain }}:8448/mcp/job_management). Follow sre-agent-assets/sre-agent-setup.md
+              and demo/docs/scenario-b-disk-pressure.md in the showcase package.

@@ -1,0 +1,25 @@
+%% A | Contoso Storefront | pre-approved repair
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph shared["SHARED | one private hub | AAP + SRE Agent private MCP path"]
+    agent["Azure SRE Agent<br/>Read-only Azure + scoped AAP tools"]
+    mcp["Red Hat MCP server<br/>Private HTTPS; gateway tokens"]
+    aap["Red Hat AAP 2.7<br/>Approved templates + job audit"]
+  end
+  subgraph web["WEB | snet-web 10.42.5.0/27"]
+    lb["lbi-...-web | storefront 10.42.5.10<br/>HTTP 80; probe GET /health"]
+    webvm["storefront-web-01 / -02<br/>nginx + firewalld + SELinux"]
+    probe["Health probe status metric<br/>Alert: all backends &lt; 25 for 1 min"]
+    monitor["Log Analytics (Syslog)<br/>nginx errors / firewall REJECT"]
+    fix["STANDARD / svc-sre-std<br/>Restore config OR firewall"]
+    evidence["RCA: queries + signals + job IDs<br/>Verify Azure recovery, not job status"]
+  end
+  agent -->|"TLS 8448"| mcp
+  mcp -->|"TLS 443"| aap
+  aap -->|"Approved job / SSH 22"| fix
+  fix -->|"One matching repair; no blind restart"| webvm
+  probe -->|"Metric"| lb
+  lb -->|"/health / HTTP 80"| webvm
+  webvm -->|"AMA / TLS 443"| monitor
+  monitor -->|"Alert / KQL"| agent
+  monitor -->|"Verification"| evidence

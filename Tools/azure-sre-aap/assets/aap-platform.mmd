@@ -1,0 +1,26 @@
+%% AAP platform | private hosts, trusted HTTPS
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph rg["rg-contoso-sre-aap-swc | hub VNet 10.42.0.0/16"]
+    privdns["Private DNS lab.contoso.example<br/>aap / mcp A records<br/>Linked to hub VNet"]
+    nat["ng-contoso-sre-aap-hub<br/>Shared NAT egress"]
+    agent["sre-contoso-sre-aap<br/>snet-sre-agent 10.42.3.0/27<br/>AzureVNet egress; Review mode"]
+    vault["Private Key Vault<br/>aap-ssh-private-key<br/>Protected credential storage"]
+    pubdns["Public DNS lab.contoso.example<br/>ACME TXT records only<br/>Writer: aap01 identity"]
+  end
+  subgraph snetjump["snet-jump 10.42.1.0/27"]
+    jump["Private Windows jumpbox<br/>Browser + SSH<br/>Approved access via Bastion"]
+  end
+  subgraph snetaap["snet-aap 10.42.2.0/27 | NSG: jumpbox, intra-subnet, SRE subnet to MCP 8448"]
+    aap["aap.&lt;your-zone&gt; | 10.42.2.4<br/>E4s v5 | AAP 2.7 growth<br/>Gateway HTTPS 443"]
+    mcp["mcp.&lt;your-zone&gt; | 10.42.2.5<br/>D4s v5 | dedicated MCP<br/>HTTPS 8448"]
+  end
+  internet["Let&apos;s Encrypt, RHUI, Red Hat CDN<br/>Outbound HTTPS only"]
+  parentdns["Operator-controlled parent DNS<br/>Delegate your lab zone to Azure DNS"]
+  jump -->|"SSH 22 / UI 443"| aap
+  aap -->|"Installer SSH 22"| mcp
+  mcp -->|"Gateway API 443"| aap
+  aap -->|"dnf / ACME / ARM 443"| nat
+  nat -->|"NAT egress"| internet
+  agent -->|"TLS 8448 (MCP only)"| mcp
+  parentdns -->|"NS delegation"| pubdns

@@ -1,0 +1,31 @@
+---
+# DIAG evidence ("Contoso - DIAG - Storefront evidence"; the SRE Agent may launch it). Read-only: it runs as
+# root only to read firewall state and the audit log, and changes nothing. One report per host: listen port,
+# firewall and SELinux labels, plus nginx state and the local health check.
+- name: Contoso DIAG - storefront evidence (read-only)
+  hosts: storefront
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Collect web tier evidence
+      ansible.builtin.shell: |
+        echo "nginx_active=$(systemctl is-active nginx)"
+        echo "nginx_config_header=$(head -n 1 /etc/nginx/nginx.conf)"
+        echo "nginx_config_listen=$(grep -E '^\s*listen ' /etc/nginx/nginx.conf | tr -s ' ' | tr '\n' ' ')"
+        echo "nginx_config_modified=$(stat -c '%y' /etc/nginx/nginx.conf)"
+        echo "nginx_listening=$(ss -ltnpH 2>/dev/null | grep nginx | awk '{print $4}' | sort -u | tr '\n' ' ')"
+        echo "local_health_port80=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost/health)"
+        echo "firewall_state=$(firewall-cmd --state 2>&1)"
+        echo "firewall_services=$(firewall-cmd --list-services 2>&1)"
+        echo "firewall_permanent_services=$(firewall-cmd --permanent --list-services 2>&1)"
+        echo "selinux_mode=$(getenforce)"
+        echo "content_labels=$(ls -Z /srv/storefront 2>&1 | tr -s ' ' | tr '\n' ';')"
+        echo "content_modified=$(stat -c '%n %y' /srv/storefront/* 2>&1 | tr '\n' ';')"
+        echo "recent_avc_denials=$(ausearch -m AVC -ts recent -i 2>/dev/null | grep -c 'denied')"
+        echo "recent_avc_sample=$(ausearch -m AVC -ts recent -i 2>/dev/null | grep denied | tail -n 2 | tr '\n' ';')"
+      register: storefront_evidence
+      changed_when: false
+
+    - name: Evidence report
+      ansible.builtin.debug:
+        msg: "{{ ['host=' ~ inventory_hostname] + storefront_evidence.stdout_lines }}"

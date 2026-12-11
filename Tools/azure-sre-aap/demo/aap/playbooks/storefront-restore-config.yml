@@ -1,0 +1,38 @@
+---
+# STANDARD repair, config variant ("Contoso - STANDARD - Restore storefront config"; the SRE Agent may launch it).
+# Re-applies the known-good nginx configuration (release 2.4.0, port 80), validates it, restarts nginx and
+# succeeds only when /health answers 200. Idempotent: on a healthy host it changes nothing but the restart.
+- name: Contoso STANDARD - restore storefront config
+  hosts: storefront
+  become: true
+  gather_facts: false
+  vars:
+    storefront_release: "2.4.0"
+    storefront_listen_port: 80
+  tasks:
+    - name: Known-good nginx configuration
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/nginx-storefront.conf.j2"
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nginx -t -c %s
+      register: storefront_config
+
+    - name: Restart nginx when the configuration changed or nginx is down
+      ansible.builtin.systemd:
+        name: nginx
+        state: "{{ 'restarted' if storefront_config is changed else 'started' }}"
+
+    - name: Verify /health answers 200 locally
+      ansible.builtin.uri:
+        url: http://localhost/health
+      register: storefront_health
+      retries: 5
+      delay: 3
+      until: storefront_health.status == 200
+
+    - name: Repair result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: config {{ 'restored' if storefront_config is changed else 'already known-good' }}; /health 200"

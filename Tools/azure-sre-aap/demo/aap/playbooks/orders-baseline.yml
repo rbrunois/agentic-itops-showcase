@@ -1,0 +1,158 @@
+---
+# Presenter only ("Presenter - RESET - Orders baseline"; no role grants an SRE Agent account this template).
+# Prepares the 4 GiB log disk, installs the Contoso Orders API service and rebuilds the log folder to the scenario B
+# baseline: INFO logging and about a third of the volume used. Rerunnable: every run empties and reseeds the volume.
+- name: Presenter RESET - Contoso Orders baseline
+  hosts: orders
+  become: true
+  gather_facts: false
+  vars:
+    orders_root: /var/log/contoso-orders
+  tasks:
+    - name: Service account
+      ansible.builtin.user:
+        name: contoso-orders
+        system: true
+        shell: /sbin/nologin
+        home: /opt/contoso-orders
+        create_home: false
+
+    - name: Find the log data disk (LUN 0, 4 GiB)
+      ansible.builtin.shell: |
+        set -e
+        if [ -e /dev/disk/azure/scsi1/lun0 ]; then readlink -f /dev/disk/azure/scsi1/lun0; exit 0; fi
+        lsblk -dbnpo NAME,SIZE,TYPE | awk '$3 == "disk" && $2 == 4294967296 {print $1}' | head -n 1
+      register: orders_disk
+      changed_when: false
+      failed_when: orders_disk.rc != 0 or orders_disk.stdout | length == 0
+
+    - name: Format the log disk once (XFS, label orders-logs); never touches a disk holding other data
+      ansible.builtin.shell: |
+        set -e
+        dev={{ orders_disk.stdout }}
+        label=$(blkid -o value -s LABEL "$dev" || true)
+        fstype=$(blkid -o value -s TYPE "$dev" || true)
+        if [ "$label" = orders-logs ]; then echo present; exit 0; fi
+        if [ -n "$fstype" ] || [ "$(lsblk -no NAME "$dev" | wc -l)" -gt 1 ]; then
+          echo "refusing: $dev already holds '$fstype' or partitions" >&2; exit 1
+        fi
+        mkfs.xfs -q -L orders-logs "$dev"
+        echo formatted
+      register: orders_format
+      changed_when: "'formatted' in orders_format.stdout"
+
+    - name: Mount point
+      ansible.builtin.file:
+        path: "{{ orders_root }}"
+        state: directory
+        mode: "0755"
+
+    - name: Mount at boot (nofail, so a missing disk never blocks boot)
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^LABEL=orders-logs\s'
+        line: "LABEL=orders-logs {{ orders_root }} xfs defaults,nofail 0 2"
+
+    - name: Mount the log volume
+      ansible.builtin.shell: |
+        set -e
+        if mountpoint -q {{ orders_root }}; then echo mounted; exit 0; fi
+        systemctl daemon-reload
+        mount {{ orders_root }}
+        echo mounting
+      register: orders_mount
+      changed_when: "'mounting' in orders_mount.stdout"
+
+    - name: Stop the Orders API before resetting its logs
+      ansible.builtin.systemd:
+        name: contoso-orders
+        state: stopped
+      failed_when: false
+
+    - name: Program and configuration directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /opt/contoso-orders
+        - /etc/contoso-orders
+
+    - name: Log level INFO (the CHANGE job sets DEBUG)
+      ansible.builtin.copy:
+        dest: /etc/contoso-orders/orders.conf
+        content: |
+          # Contoso Orders API logging. Re-read every few seconds; no restart needed.
+          LOG_LEVEL=INFO
+        mode: "0644"
+
+    - name: Orders API program
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/contoso-orders-api.py"
+        dest: /opt/contoso-orders/orders-api.py
+        mode: "0755"
+
+    - name: Orders API service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/contoso-orders.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Contoso Orders API (lab simulation)
+          After=network-online.target
+          RequiresMountsFor={{ orders_root }}
+
+          [Service]
+          User=contoso-orders
+          Group=contoso-orders
+          ExecStart=/usr/bin/python3 /opt/contoso-orders/orders-api.py
+          Restart=on-failure
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Empty the log volume (only when it is the mounted data disk)
+      ansible.builtin.shell: |
+        set -e
+        mountpoint -q {{ orders_root }}
+        find {{ orders_root }} -xdev -mindepth 1 -delete
+      changed_when: true
+
+    - name: Seed the baseline log files (about 1.4 GB)
+      ansible.builtin.script:
+        cmd: "{{ playbook_dir }}/../files/orders-seed.py"
+        executable: /usr/bin/python3
+      changed_when: true
+
+    - name: The service owns its logs; the audit trail stays root-owned and read-only to the service
+      ansible.builtin.shell: |
+        set -e
+        chown contoso-orders:contoso-orders {{ orders_root }} {{ orders_root }}/orders-api.log*
+        chown -R root:contoso-orders {{ orders_root }}/audit
+        chmod 0750 {{ orders_root }}/audit
+        chmod 0640 {{ orders_root }}/audit/*
+        restorecon -R {{ orders_root }}
+      changed_when: true
+
+    - name: Orders API enabled and restarted at INFO
+      ansible.builtin.systemd:
+        name: contoso-orders
+        state: restarted
+        enabled: true
+        daemon_reload: true
+
+    - name: Verify the service writes its log and the volume is at baseline
+      ansible.builtin.shell: |
+        set -e
+        sleep 5
+        systemctl is-active contoso-orders >/dev/null
+        tail -n 1 {{ orders_root }}/orders-api.log | grep -q 'Contoso Orders API started (log level INFO)\|order='
+        df --output=pcent {{ orders_root }} | tail -n 1 | tr -d ' %'
+      register: orders_check
+      changed_when: false
+      failed_when: orders_check.rc != 0 or (orders_check.stdout_lines[-1] | int) > 50
+
+    - name: Baseline result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: Contoso Orders baseline ready - log level INFO, log volume {{ orders_check.stdout_lines[-1] }} % used"

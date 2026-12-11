@@ -1,0 +1,27 @@
+---
+# Display only: Azure Monitor and scenario evidence retain UTC timestamps.
+- name: Presenter SETUP - lab time zone
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    lab_timezone: UTC
+  tasks:
+    - name: Read the current time zone
+      ansible.builtin.command: timedatectl show --property=Timezone --value
+      register: lab_tz_before
+      changed_when: false
+
+    - name: Set the time zone
+      ansible.builtin.command: timedatectl set-timezone {{ lab_timezone }}
+      when: lab_tz_before.stdout | trim != lab_timezone
+      changed_when: true
+
+    - name: Read the local time
+      ansible.builtin.command: date '+%Y-%m-%d %H:%M %Z (UTC%:z)'
+      register: lab_tz_now
+      changed_when: false
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ lab_tz_before.stdout | trim }} -> {{ lab_timezone }}; local time {{ lab_tz_now.stdout }}"

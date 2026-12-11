@@ -1,0 +1,25 @@
+%% B | Contoso Orders | approval before cleanup
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph shared["SHARED | one private hub | AAP + SRE Agent private MCP path"]
+    agent["Azure SRE Agent<br/>Read-only Azure + scoped AAP tools"]
+    mcp["Red Hat MCP server<br/>Private HTTPS; gateway tokens"]
+    aap["Red Hat AAP 2.7<br/>Approved templates + job audit"]
+  end
+  subgraph disk["DISK | snet-orders 10.42.6.0/27 | SSH only from AAP and the jumpbox"]
+    api["orders-app-01 10.42.6.4 / contoso-orders<br/>INFO; DEBUG = cache dump + traces"]
+    volume["4 GiB log disk /var/log/contoso-orders<br/>current | rotated | audit/ | debug/"]
+    standard["DIAG / svc-sre-std<br/>Inspect disk usage (read-only, any path)"]
+    monitor["Perf % Used Space (30 s)<br/>Log alert above 90% (Sev 2)"]
+    normal["NORMAL / svc-sre-normal<br/>aap-normal-changes | chosen paths only"]
+    preview["Root cause + numbered list; human picks<br/>One approval prompt per delete"]
+  end
+  agent -->|"TLS 8448"| mcp
+  mcp -->|"TLS 443"| aap
+  aap -->|"Approved job / SSH 22"| normal
+  standard -->|"SSH 22"| api
+  api -->|"Local fill safety guard"| volume
+  volume -->|"AMA / TLS 443"| monitor
+  monitor -->|"Alert / KQL"| agent
+  preview -->|"Human approval"| normal
+  normal -->|"Chosen paths only; verify usage below 90% in Azure"| volume

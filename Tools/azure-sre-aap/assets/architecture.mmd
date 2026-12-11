@@ -1,0 +1,29 @@
+%% SRE Agent decides | Red Hat AAP executes
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph shared["SHARED | private hub and DNS; no VM public IPs"]
+    bastion["Azure Bastion Basic<br/>HTTPS from Internet tag"]
+    jump["Private Windows jumpbox<br/>Browser / admin tools"]
+    aap["AAP 2.7 on aap01<br/>Approved job templates"]
+    vault["Private Key Vault<br/>operator RBAC assigned"]
+    mcp["MCP server on mcp01<br/>Private HTTPS 8448"]
+    monitor["Log Analytics + alerts<br/>AMA on scenario hosts"]
+    agent["Azure SRE Agent (Review)<br/>VNet egress via snet-sre-agent"]
+    outbound["Shared hub NAT egress<br/>Scenario tiers are hub subnets"]
+  end
+  subgraph web["WEB | snet-web | scenario A"]
+    webvm["Internal Standard LB + /health<br/>storefront-web-01 / -02"]
+  end
+  subgraph disk["DISK | snet-orders | scenario B"]
+    diskvm["orders-app-01 / contoso-orders<br/>4 GiB log disk; alert above 90%"]
+  end
+  presenter["Presenter browser"]
+  presenter -->|"HTTPS 443"| bastion
+  bastion -->|"RDP 3389"| jump
+  jump -->|"UI 443"| aap
+  agent -->|"Private HTTPS 8448"| mcp
+  mcp -->|"HTTPS 443"| aap
+  aap -->|"Secrets 443"| vault
+  monitor -->|"KQL / metrics / alerts"| agent
+  aap -->|"SSH 22"| webvm
+  aap -->|"SSH 22"| diskvm

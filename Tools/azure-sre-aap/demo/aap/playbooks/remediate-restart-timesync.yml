@@ -1,0 +1,21 @@
+---
+# Changes state, so the SRE Agent's AAP account has no permission on its job template
+# ("Contoso - REMEDIATE - Restart time sync"). It demonstrates that the gate refuses it.
+- name: Contoso REMEDIATE - restart the time sync service
+  hosts: all
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Restart chronyd
+      ansible.builtin.systemd:
+        name: chronyd
+        state: restarted
+
+    - name: Confirm chronyd is active
+      ansible.builtin.command: systemctl is-active chronyd
+      register: remediate_state
+      changed_when: false
+
+    - name: Report result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: chronyd {{ remediate_state.stdout }}"

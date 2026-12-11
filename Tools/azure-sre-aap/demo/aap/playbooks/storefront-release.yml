@@ -1,0 +1,29 @@
+---
+# Scenario A fault, variant "config" ("Contoso - RELEASE - Storefront 2.4.1", launched by the presenter).
+# A plausible release: the new config moves nginx to port 8008 (an SELinux-allowed web port) for an upcoming sidecar, but the load balancer
+# still probes port 80, so every backend fails /health. Visible (not launchable) to the SRE Agent as change history.
+- name: Contoso RELEASE - Storefront 2.4.1
+  hosts: storefront
+  become: true
+  gather_facts: false
+  vars:
+    storefront_release: "2.4.1"
+    storefront_listen_port: 8008
+  tasks:
+    - name: Deploy the 2.4.1 nginx configuration
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/nginx-storefront.conf.j2"
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nginx -t -c %s
+
+    - name: Restart nginx on the new configuration
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+
+    - name: Release note
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: storefront {{ storefront_release }} deployed (listen {{ storefront_listen_port }})"

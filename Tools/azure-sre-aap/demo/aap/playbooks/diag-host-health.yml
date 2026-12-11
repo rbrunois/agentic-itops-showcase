@@ -1,0 +1,40 @@
+---
+# Read-only host health check. The SRE Agent's AAP account may launch only this job template
+# ("Contoso - DIAG - Host health"), through the AAP MCP server.
+- name: Contoso DIAG - host health (read-only)
+  hosts: all
+  gather_facts: true
+  become: false
+  vars:
+    diag_services:
+      - sshd
+      - chronyd
+      - podman
+  tasks:
+    - name: Collect service states
+      ansible.builtin.service_facts:
+
+    - name: Collect filesystem usage
+      ansible.builtin.command: df -hP / /home /var
+      register: diag_df
+      changed_when: false
+
+    - name: Collect load averages and uptime
+      ansible.builtin.command: uptime
+      register: diag_uptime
+      changed_when: false
+
+    - name: Summarize selected service states
+      ansible.builtin.set_fact:
+        diag_service_states: "{{ diag_service_states | default({}) | combine({item: ansible_facts.services[item ~ '.service'].state | default('not-installed')}) }}"
+      loop: "{{ diag_services }}"
+
+    - name: Report host health
+      ansible.builtin.debug:
+        msg:
+          host: "{{ inventory_hostname }}"
+          os: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}"
+          uptime_and_load: "{{ diag_uptime.stdout | trim }}"
+          memory_mb: "{{ ansible_facts.memory_mb.real }}"
+          filesystems: "{{ diag_df.stdout_lines }}"
+          services: "{{ diag_service_states }}"

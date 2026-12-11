@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "aap-job-management_job_templates_launch_create"
+    ],
+    "ask": [
+      "aap-normal-changes_job_templates_launch_create"
+    ],
+    "deny": [
+      "aap-normal-changes_jobs_relaunch_create",
+      "aap-normal-changes_workflow_jobs_relaunch_create",
+      "aap-normal-changes_ad_hoc_commands_relaunch_create",
+      "aap-normal-changes_ad_hoc_commands_create",
+      "aap-normal-changes_schedules_create",
+      "aap-normal-changes_schedules_update",
+      "aap-normal-changes_schedules_destroy",
+      "aap-normal-changes_workflow_job_templates_launch_create"
+    ]
+  }
+}

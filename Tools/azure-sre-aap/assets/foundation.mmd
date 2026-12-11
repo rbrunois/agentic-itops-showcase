@@ -1,0 +1,18 @@
+%% Foundation | Bastion to private jumpbox
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","primaryColor":"#14151a","primaryTextColor":"#e6e6e6","lineColor":"#29b6f6"}}}%%
+flowchart TB
+  subgraph rg["rg-contoso-sre-aap-swc | standalone workload subscription"]
+    bastion["bas-contoso-sre-aap<br/>Bastion Basic / public ingress"]
+    jump["vm-contoso-sre-aap-jump<br/>Private NIC / Trusted Launch"]
+    nat["ng-contoso-sre-aap-hub<br/>Outbound only; no inbound listener"]
+    vault["Private Key Vault<br/>Private endpoint / operator RBAC"]
+    dns["Azure Private DNS<br/>privatelink.vaultcore.azure.net"]
+  end
+  presenter["Presenter Azure portal<br/>HTTPS 443; Entra sign-in"]
+  internet["Azure portal / updates / registries<br/>Public managed-service endpoints"]
+  presenter -->|"TLS 443"| bastion
+  bastion -->|"Private RDP 3389"| jump
+  jump -->|"TLS 443"| vault
+  jump -->|"Approved egress"| nat
+  nat -->|"Explicit NAT"| internet
+  dns -->|"Private resolution"| vault
