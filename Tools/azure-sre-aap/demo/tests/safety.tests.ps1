@@ -494,3 +494,5 @@ Test-Case 'Responder prompts keep their safety rule' {
     Assert-True ($disk -match 'The human decides every change') 'disk-responder.yaml: the human must decide every change.'
 }
 Write-Host "$passed tests passed. No Azure resource changes were made."
+# Mocked az failures set LASTEXITCODE; the CI pwsh wrapper exits with it, so clear it once every test has passed.
+$global:LASTEXITCODE = 0

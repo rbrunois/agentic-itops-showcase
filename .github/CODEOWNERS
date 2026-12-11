@@ -9,6 +9,7 @@
 /Tools/azure-sre-camping-store/           @aj-enns
 /Tools/azure-sre-aap/                     @pcayerMS @rbrunois
 /docs/azure-sre-camping-store/            @aj-enns
+/docs/azure-sre-aap/                      @pcayerMS @rbrunois
 /.github/workflows/validate-sre-incident-response.yml         @jnephtali-msft @rbrunois
 /.github/workflows/validate-sre-network-troubleshooting.yml   @rbrunois
 /.github/workflows/validate-microsoft-fabric-monitoring.yml   @franmer2 @rbrunois
