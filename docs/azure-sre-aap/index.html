@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Azure SRE Agent + Red Hat AAP · Agentic ITOps Showcase</title>
-<meta name="description" content="A private incident-response lab: Azure SRE Agent investigates and decides, Red Hat Ansible Automation Platform executes approved job templates through private MCP.">
-<meta property="og:title" content="Azure SRE Agent + Red Hat AAP">
-<meta property="og:description" content="Investigate with Azure SRE Agent, execute bounded AAP job templates, keep humans in control.">
+<meta name="description" content="Investigate private incidents with Azure SRE Agent and run only approved Red Hat AAP job templates, with no agent shell">
+<meta property="og:title" content="Azure SRE Agent + Red Hat AAP · Agentic ITOps Showcase">
+<meta property="og:description" content="Investigate private incidents with Azure SRE Agent and run only approved Red Hat AAP job templates, with no agent shell">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://rbrunois.github.io/agentic-itops-showcase/azure-sre-aap/">
 <meta property="og:image" content="https://rbrunois.github.io/agentic-itops-showcase/assets/social-preview.png">
@@ -22,89 +22,210 @@
 </script>
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/site.js" defer></script>
-<script src="../assets/console.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
-  <symbol id="i-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="1"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 16 16"><circle cx="8" cy="8" r="1"/><circle cx="4" cy="8" r="1"/><circle cx="12" cy="8" r="1"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M2.5 2.5h4a2 2 0 0 1 2 2v9a1.5 1.5 0 0 0-1.5-1.5h-4.5zM13.5 2.5h-4a1 1 0 0 0-1 1"/><path d="M13.5 2.5v9.5H9.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8.5h3l1.5-4 3 8 1.6-4.5h3.9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3.5 3.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z"/><path d="M6.5 8h3.5M6.5 11h3.5"/></symbol>
+  <symbol id="i-person" viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.8"/><path d="M2.5 14.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></symbol>
   <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4c0 3.4-2.3 5.9-5.5 7-3.2-1.1-5.5-3.6-5.5-7v-4z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13.5 6A5.5 5.5 0 0 0 3.3 4.5M2.5 10a5.5 5.5 0 0 0 10.2 1.5"/><path d="M13.5 2v4h-4M2.5 14v-4h4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 16 16"><path d="M1.5 8.6V2.5a1 1 0 0 1 1-1h6.1l5.9 5.9a1 1 0 0 1 0 1.4l-5.2 5.2a1 1 0 0 1-1.4 0z"/><circle cx="5" cy="5" r="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2 2v12h12"/><path d="M5 10l3-3 2 2 4-5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 16 16"><path d="M4.5 13a3 3 0 0 1-.4-6 4.5 4.5 0 0 1 8.6 1.2A2.5 2.5 0 0 1 12 13z"/></symbol>
+  <symbol id="i-network" viewBox="0 0 16 16"><rect x="6" y="1.5" width="4" height="3.5" rx="1"/><rect x="1.5" y="11" width="4" height="3.5" rx="1"/><rect x="10.5" y="11" width="4" height="3.5" rx="1"/><path d="M8 5v3M3.5 11V8h9v3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2v3h3"/></symbol>
 </svg>
-<header class="top"><div class="wrap">
-  <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="30" height="30"><span>Agentic ITOps Showcase</span></a>
-  <nav aria-label="Primary">
-    <a class="hide-sm" href="../#use-cases">All use cases</a>
-    <a class="hide-sm" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md">Guide</a>
-    <a class="hide-xs" href="https://github.com/rbrunois/agentic-itops-showcase">GitHub</a>
-    <button class="icon-btn" type="button" id="themeToggle" aria-label="Switch theme"><svg class="ico"><use href="#i-sun"/></svg></button>
-  </nav>
-</div></header>
-<main id="top">
-  <section class="hero uc-hero" aria-labelledby="hero-h"><div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Showcase</a><span aria-hidden="true">/</span><a href="../#use-cases">Use cases</a><span aria-hidden="true">/</span><span class="mono">azure-sre-aap</span></nav>
-    <p class="uc-badge"><span class="announce"><b>Use case 12</b>Runnable demo · Azure SRE Agent</span></p>
-    <p class="uc-name">Azure SRE Agent + Red Hat AAP</p>
-    <h1 id="hero-h">The agent decides. Ansible does the work.</h1>
-    <p class="lede">Azure SRE Agent investigates private web and disk incidents, then runs only reviewed Red Hat Ansible Automation Platform job templates through private MCP. It has no shell, and people approve anything risky.</p>
-    <div class="actions">
-      <a class="btn btn-primary" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md">Read the guide</a>
-      <a class="btn" href="https://github.com/rbrunois/agentic-itops-showcase/tree/main/Tools/azure-sre-aap">View on GitHub</a>
-    </div>
-    <ul class="chips" aria-label="Services"><li>Azure SRE Agent</li><li>Red Hat AAP 2.7</li><li>AAP MCP server</li><li>Azure Monitor</li><li>Log Analytics</li><li>Azure Bastion</li><li>Key Vault</li></ul>
-  </div></section>
-  <section class="sec" id="why" aria-labelledby="why-h"><div class="wrap">
-    <p class="kicker">Why it matters</p><h2 id="why-h">Investigation and execution, kept apart.</h2>
-    <ul class="benefits">
-      <li><h3>No unrestricted shell</h3><p>The agent has no SSH, Run Command, or VM write tools. It can only launch AAP templates granted to its service account.</p></li>
-      <li><h3>Auditable execution</h3><p>Every repair or cleanup is an AAP job with its own identity, template, and history.</p></li>
-      <li><h3>Two levels of trust</h3><p>Pre-approved STANDARD repairs run on their own; NORMAL disk deletions always wait for a person.</p></li>
-      <li><h3>Proof, not job status</h3><p>Recovery is confirmed from Azure signals, and the agent writes a root-cause analysis (RCA) that separates evidence from conclusions.</p></li>
-    </ul>
-  </div></section>
-  <section class="sec" id="how" aria-labelledby="how-h"><div class="wrap">
-    <p class="kicker">How it works</p><h2 id="how-h">Detect, investigate, authorize, execute, verify.</h2>
-    <ol class="flow">
-      <li><span class="num">1</span><h3>Detect</h3><p>Azure Monitor opens an incident from storefront probes or orders disk usage.</p></li>
-      <li><span class="num">2</span><h3>Investigate</h3><p>The agent correlates metrics, logs, AAP job history, and read-only diagnostic jobs.</p></li>
-      <li class="gate"><span class="num">3</span><h3>Authorize</h3><p>Web repairs are pre-approved. Disk cleanup needs a person to choose paths and approve each launch.</p></li>
-      <li><span class="num">4</span><h3>Execute and verify</h3><p>AAP runs the granted template; the agent confirms recovery in Azure and writes the RCA.</p></li>
-    </ol>
-  </div></section>
-  <section class="sec" id="demo" aria-labelledby="demo-h"><div class="wrap">
-    <p class="kicker">See it in action</p><h2 id="demo-h">One matching repair. Verified recovery.</h2>
-    <div class="console" id="console" role="region" aria-label="Synthetic storefront outage example">
-      <div class="c-bar"><img src="../assets/logo.svg" alt="" width="20" height="20"><span class="crumb"><b>Azure SRE Agent</b> / contoso / storefront</span><span class="spacer"></span><span class="state investigating" id="state" aria-live="polite">Awaiting approval</span></div>
-      <div class="c-body"><div class="c-thread">
-        <div class="ask"><span class="avatar" aria-hidden="true">OP</span><div class="bubble"><span class="mention" id="agent-name"></span> <span id="ask"></span></div></div>
-        <ol class="tl" id="timeline"></ol>
-        <div class="proposal">
-          <header><span><b>Proposal</b> · <span id="p-title"></span></span><span class="tag prop">PROPOSAL</span></header>
-          <pre class="diff mono" id="diff"></pre>
-          <footer><button class="btn btn-primary btn-sm" type="button" id="approve">Approve</button><button class="btn btn-sm" type="button" id="reject">Reject</button><button class="btn btn-sm" type="button" id="replay" hidden>Replay</button><span class="note" id="note"></span></footer>
-        </div>
-      </div><aside class="c-evidence" aria-label="Synthetic evidence">
-        <h3>Evidence</h3><div class="stat"><span class="lbl"><span id="stat-label"></span><span class="mono" id="stat-src"></span></span><b id="stat-value"></b></div><ul class="ev" id="evidence"></ul>
-      </aside></div>
-    </div>
-    <p class="demo-note">Fictional Contoso illustration, not a live run. Buttons only change this example; they never contact Azure or AAP.</p>
-    <script type="application/json" id="runs-data">[{"name":"Contoso Storefront outage","kind":"Runnable","sev":"s2","agent":"@web-responder","sub":"azure-sre-aap","ask":"investigate why the storefront is unavailable and propose a matching repair","steps":[["Load balancer reports both storefront backends unhealthy","Azure Monitor"],["Read-only AAP diagnostic job: nginx answers locally, HTTP missing from firewalld","AAP job"],["Matched one pre-approved STANDARD repair template","no shell"]],"title":"launch the pre-approved firewall repair template","diff":[["-","firewalld services: ssh"],["+","firewalld services: ssh http"]],"applied":[["STANDARD job 104 completed under svc-sre-std","AAP"],["Both probes healthy; alert resolved","Azure Monitor"]],"stat":["Healthy storefront backends","synthetic example","2 of 2"],"evidence":[["fact","In this synthetic example, both load-balancer probes fail while nginx responds locally."],["fact","The HTTP service is missing from the host firewall on both web servers."],["inf","Restoring the firewall rule through the reviewed template should restore the probes."]]}]</script>
-  </div></section>
-  <section class="sec" id="safety" aria-labelledby="safety-h"><div class="wrap">
-    <p class="kicker">Safety and fit</p><h2 id="safety-h">A private lab, not a production platform.</h2>
-    <div class="two">
-      <div class="panel"><h3>Bounded agent permissions</h3><p>The agent starts in Review mode with Low access and reader roles. <span class="mono">svc-sre-std</span> can launch diagnostics and STANDARD repairs only; <span class="mono">svc-sre-normal</span> can launch the NORMAL delete template only. Presenter reset jobs are not launchable by either identity.</p></div>
-      <div class="panel gate"><h3>Explicit human decisions</h3><p>Deployment, fault injection, and each disk deletion are separate approvals. Protected system paths, mount points, and files in use are refused or skipped. There is no public MCP fallback.</p></div>
-    </div>
-    <p>You need a dedicated Azure subscription with quota for six VMs, SRE Agent availability, PowerShell 7, Azure CLI with Bicep, a Red Hat entitlement with an AAP 2.7 bundle that includes MCP, and a DNS zone with trusted certificates. Resources are billable and have no automatic expiry; stopping VMs does not stop storage, network, monitoring, or agent charges. Offline checks do not prove live MCP connectivity or incident handling.</p>
-    <p>Owner: <a href="https://github.com/pcayerMS">@pcayerMS</a>.</p>
-  </div></section>
+
+<header class="top">
   <div class="wrap">
-    <section class="cta-band" aria-labelledby="cta-h"><h2 id="cta-h">Try Azure SRE Agent + Red Hat AAP.</h2><p>The guide covers prerequisites, deployment, AAP and agent setup, both scenarios, safety, and costs.</p><div class="actions"><a class="btn btn-primary" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md">Read the guide</a></div></section>
-    <nav class="pager" aria-label="Other use cases"><a class="prev" href="../azure-sre-camping-store/"><small>← Previous</small>Azure SRE Agent — Camping Store</a><a href="../#use-cases">All use cases</a></nav>
+    <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="30" height="30"><span>Agentic ITOps Showcase</span></a>
+    <nav aria-label="Primary">
+      <a class="hide-sm" href="../#use-cases">All use cases</a>
+      <a class="hide-sm" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md">Guide</a>
+      <a class="hide-xs" href="https://github.com/rbrunois/agentic-itops-showcase">GitHub</a>
+      <button class="icon-btn" type="button" id="themeToggle" aria-label="Switch to light theme"><svg class="ico"><use href="#i-sun"/></svg></button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero uc-hero" aria-labelledby="hero-h">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Showcase</a><span aria-hidden="true">/</span><a href="../#use-cases">Use cases</a><span aria-hidden="true">/</span><span class="mono">azure-sre-aap</span></nav>
+      <p class="uc-badge"><span class="announce"><b>Use case 12</b>Runnable demo · Azure SRE Agent</span></p>
+      <p class="uc-name">Azure SRE Agent + Red Hat AAP</p>
+      <h1 id="hero-h">Investigate private incidents and run only approved Ansible job templates, with no agent shell</h1>
+      <p class="lede">Investigates private web and disk incidents and executes bounded AAP job templates through private MCP</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md"><svg class="ico"><use href="#i-book"/></svg>Read the guide</a>
+        <a class="btn" href="https://github.com/rbrunois/agentic-itops-showcase/tree/main/Tools/azure-sre-aap">View on GitHub</a>
+      </div>
+      <ul class="chips" aria-label="Services"><li>Azure SRE Agent</li><li>Red Hat AAP 2.7</li><li>AAP MCP server</li><li>Azure Monitor</li><li>Log Analytics</li><li>Azure Bastion</li><li>Key Vault</li></ul>
+      <div class="viz" role="img" aria-label="Azure SRE Agent plus Red Hat AAP architecture. Signals: the storefront internal load balancer reports both backends unhealthy, or the orders log volume passes 90 percent; Azure Monitor and Log Analytics hold the telemetry. Azure SRE Agent, with reader roles and no shell, investigates and reaches AAP only through a private MCP server. Each incident takes one path: the web outage runs a read-only diagnostic job and then one pre-approved STANDARD repair under svc-sre-std; the disk incident waits for a human to select paths and approve the NORMAL delete under svc-sre-normal. Verification uses the AAP job audit, the human approval and Azure recovery signals, and ends in a root-cause analysis.">
+  <div class="d-head"><p class="lbl" style="margin:0">Azure SRE Agent · Red Hat AAP · Private MCP</p><h3>The agent decides. AAP executes.</h3><p>Every action is a reviewed job template under an auditable identity.</p></div>
+  <div class="d-grid">
+    <div class="col"><p class="lbl">Signals</p>
+      <div class="node"><span class="tile warn"><svg class="ico"><use href="#i-network"/></svg></span><div><b>Contoso Storefront</b><span>internal load balancer<br><code>both probes unhealthy</code></span></div></div>
+      <div class="node"><span class="tile warn"><svg class="ico"><use href="#i-file"/></svg></span><div><b>Contoso Orders</b><span>separate log disk<br><code>usage over 90%</code></span></div></div>
+      <div class="node"><span class="tile "><svg class="ico"><use href="#i-chart"/></svg></span><div><b>Azure Monitor + Log Analytics</b><span>metrics, logs and alerts<br><code>Azure Monitor Agent</code></span></div></div>
+    </div>
+    <span class="arrow" aria-hidden="true"></span>
+    <div class="col"><p class="lbl">Agent</p>
+      <span class="trigger"><svg class="ico"><use href="#i-pulse"/></svg>Azure Monitor incident</span>
+      <div class="agent"><img src="../assets/logo.svg" alt=""><b>Azure SRE Agent</b><small>web-responder · disk-responder</small><span class="pill2 v">No shell · reader roles only</span></div>
+      <div class="node dashed"><span class="tile"><svg class="ico"><use href="#i-lock"/></svg></span><div><b>Private MCP server</b><span>TLS 8448 → AAP gateway<br>no public fallback</span></div></div>
+    </div>
+    <span class="arrow" aria-hidden="true"></span>
+    <div class="col"><p class="lbl">One incident, one path</p>
+      <div class="step"><h4><span class="n">A</span>Storefront outage</h4><p>A read-only diagnostic job finds HTTP missing from firewalld, then one matching repair runs.</p><div class="pills"><span class="pill2 info">diagnostic job</span><span class="pill2 ok">pre-approved STANDARD</span></div><pre>LAUNCH  firewall repair
+        as svc-sre-std</pre></div>
+      <div class="step gate"><h4><span class="n v">B</span>Orders disk pressure</h4><p>The agent investigates and lists candidates. A person picks the paths and approves the launch.</p><div class="pills"><span class="pill2 warn">human selects paths</span><span class="pill2 warn">approve every launch</span></div><pre>LAUNCH  NORMAL delete
+        as svc-sre-normal</pre></div>
+    </div>
+    <span class="arrow" aria-hidden="true"></span>
+    <div class="col"><p class="lbl">Verify</p>
+      <div class="node dashed"><span class="tile warn"><svg class="ico"><use href="#i-lock"/></svg></span><div><b>AAP runs only granted templates</b><span>no SSH, Run Command or VM writes for the agent</span></div></div>
+      <div class="trio">
+        <div class="node"><span class="tile v"><svg class="ico"><use href="#i-file"/></svg></span><b>AAP job audit</b><span>identity · template · history</span></div>
+        <div class="node gate"><span class="tile warn"><svg class="ico"><use href="#i-person"/></svg></span><b>Human approval</b><span>deletes and deployment</span></div>
+        <div class="node"><span class="tile ok"><svg class="ico"><use href="#i-pulse"/></svg></span><b>Azure signals</b><span>probes healthy · disk &lt; 90%</span></div>
+      </div>
+      <div class="node release"><span class="tile ok"><svg class="ico"><use href="#i-check"/></svg></span><div><b>Root-cause analysis</b><span>evidence, conclusions and follow-up, kept separate</span></div></div>
+    </div>
+  </div>
+  <div class="d-foot"><span>Private hub VNet · Bastion + jumpbox · private Key Vault and DNS · synthetic <code>10.42.0.0/16</code></span><span>Detect → Investigate → Authorize → Execute → Verify</span></div>
+</div>
+    </div>
+  </section>
+
+  <section class="sec" id="why" aria-labelledby="why-h">
+    <div class="wrap">
+      <p class="kicker">Why it matters</p>
+      <h2 id="why-h">The problem it solves.</h2>
+      <p class="sec-lede">Giving an agent an unrestricted shell makes incident response difficult to govern. This example separates investigation from execution: Azure telemetry explains the incident, the agent selects an action, and AAP runs a reviewed template under an auditable identity.</p>
+      <ul class="benefits">
+        <li><span class="b-ico"><svg class="ico"><use href="#i-lock"/></svg></span><h3>No unrestricted shell</h3><p>The agent has no SSH, Run Command or VM write tools. It can launch only the AAP templates granted to its service account.</p></li>
+        <li><span class="b-ico"><svg class="ico"><use href="#i-file"/></svg></span><h3>Auditable execution</h3><p>Every repair or cleanup is an AAP job with its own identity, template and history.</p></li>
+        <li><span class="b-ico"><svg class="ico"><use href="#i-person"/></svg></span><h3>Two levels of trust</h3><p>Pre-approved STANDARD repairs run on their own. NORMAL disk deletions always wait for a person.</p></li>
+        <li><span class="b-ico"><svg class="ico"><use href="#i-check"/></svg></span><h3>Proof, not job status</h3><p>Recovery is confirmed from Azure signals, and the RCA separates evidence from conclusions.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2 id="how-h">From trigger to approved change.</h2>
+      <p class="sec-lede">The same operating model as every use case in the showcase, applied to Azure SRE Agent + Red Hat AAP.</p>
+      <ol class="flow">
+        <li><span class="num"><svg class="ico"><use href="#i-pulse"/></svg></span><h3>Trigger</h3><p>Azure Monitor opens an incident from storefront probes or orders disk usage</p></li>
+        <li><span class="num"><svg class="ico"><use href="#i-search"/></svg></span><h3>Analyze</h3><p>The agent correlates metrics, logs, AAP job history and read-only diagnostic jobs</p></li>
+        <li class="gate"><span class="num"><svg class="ico"><use href="#i-person"/></svg></span><h3>Approve</h3><p>STANDARD repairs are pre-approved; a person selects disk paths and approves each delete</p></li>
+        <li><span class="num"><svg class="ico"><use href="#i-check"/></svg></span><h3>Apply</h3><p>AAP runs the granted template; the agent verifies recovery in Azure and writes the RCA</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <p class="kicker">See it in action</p>
+      <h2 id="demo-h">One run, start to finish.</h2>
+      <p class="sec-lede">Azure SRE Agent does the analysis and prepares the change. You decide.</p>
+      <div class="console" id="console" role="region" aria-label="Interactive example: a sample Azure SRE Agent + Red Hat AAP run waiting for human approval">
+        <div class="c-bar">
+          <img src="../assets/logo.svg" alt="" width="20" height="20">
+          <span class="crumb"><b>Azure SRE Agent</b><span> / contoso / azure-sre-aap</span></span>
+          <span class="spacer"></span>
+          <span class="state investigating" id="state" aria-live="polite">Awaiting approval</span>
+        </div>
+        <div class="c-body">
+          <div class="c-thread">
+            <div class="ask"><span class="avatar" aria-hidden="true">OP</span><div class="bubble"><span class="mention" id="agent-name"></span> <span id="ask"></span></div></div>
+            <ol class="tl" id="timeline"></ol>
+            <div class="proposal">
+              <header><span><b>Proposal</b> · <span id="p-title"></span></span><span class="tag prop">PROPOSAL</span></header>
+              <pre class="diff mono" id="diff"></pre>
+              <footer>
+                <button class="btn btn-primary btn-sm" type="button" id="approve">Approve</button>
+                <button class="btn btn-sm" type="button" id="reject">Reject</button>
+                <button class="btn btn-sm" type="button" id="replay" hidden><svg class="ico"><use href="#i-replay"/></svg>Replay</button>
+                <span class="note" id="note"></span>
+              </footer>
+            </div>
+          </div>
+          <aside class="c-evidence" aria-label="Evidence (sample)">
+            <h3>Evidence</h3>
+            <div class="stat"><span class="lbl"><span id="stat-label"></span><span class="mono" id="stat-src"></span></span><b id="stat-value"></b></div>
+            <ul class="ev" id="evidence"></ul>
+          </aside>
+        </div>
+      </div>
+      <p class="demo-note">Fictional sample run with Contoso data. Try <b>Approve</b> or <b>Reject</b>.</p>
+      <script type="application/json" id="runs-data">[{"name":"Contoso Storefront outage","kind":"Runnable","sev":"s2","agent":"@web-responder","sub":"azure-sre-aap","ask":"investigate why the storefront is unavailable and propose a matching repair","steps":[["Load balancer reports both storefront backends unhealthy","Azure Monitor"],["Read-only AAP diagnostic job: nginx answers locally, HTTP missing from firewalld","AAP job"],["Matched one pre-approved STANDARD repair template","no shell"]],"title":"launch the pre-approved firewall repair template","diff":[["-","firewalld services: ssh"],["+","firewalld services: ssh http"]],"applied":[["STANDARD job 104 completed under svc-sre-std","AAP"],["Both probes healthy; alert resolved","Azure Monitor"]],"stat":["Healthy storefront backends","synthetic example","2 of 2"],"evidence":[["fact","In this synthetic example, both load-balancer probes fail while nginx responds locally."],["fact","The HTTP service is missing from the host firewall on both web servers."],["inf","Restoring the firewall rule through the reviewed template should restore the probes."]]}]</script>
+      <script src="../assets/console.js" defer></script>
+    </div>
+  </section>
+
+  <section class="sec" id="safety" aria-labelledby="safety-h">
+    <div class="wrap">
+      <p class="kicker">Safety</p>
+      <h2 id="safety-h">Built to keep people in control.</h2>
+      
+      <div class="two">
+        <div class="panel"><h3><svg class="ico"><use href="#i-lock"/></svg>Read-only by design</h3><ul class="ticks"><li><svg class="ico"><use href="#i-check"/></svg><span>The agent starts in Review mode with Low access and reader roles on the demo resource group</span></li><li><svg class="ico"><use href="#i-check"/></svg><span><code>svc-sre-std</code> can launch diagnostics and STANDARD repairs only</span></li><li><svg class="ico"><use href="#i-check"/></svg><span><code>svc-sre-normal</code> can launch the NORMAL delete template only</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>No SSH, Run Command, unrestricted CLI writes or public MCP fallback</span></li></ul></div>
+        <div class="panel gate"><h3><svg class="ico"><use href="#i-person"/></svg>A human decides</h3><ul class="ticks"><li><svg class="ico"><use href="#i-person"/></svg><span>The operator approves deployment and each presenter action separately</span></li><li><svg class="ico"><use href="#i-person"/></svg><span>Disk deletion needs human-selected paths and approval at every launch</span></li><li><svg class="ico"><use href="#i-person"/></svg><span>Protected system paths, mount points and files in use are refused or skipped</span></li><li><svg class="ico"><use href="#i-person"/></svg><span>Presenter reset jobs are not launchable by either agent identity</span></li></ul></div>
+      </div>
+      <ul class="guard" aria-label="Guardrails this use case follows">
+        <li><svg class="ico"><use href="#i-check"/></svg>read-only-by-default</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>evidence-first</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>humans-approve-changes</li>
+        <li><svg class="ico"><use href="#i-check"/></svg>synthetic-data-only</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="fit" aria-labelledby="fit-h">
+    <div class="wrap">
+      <p class="kicker">Is it for you?</p>
+      <h2 id="fit-h">Who it helps and what it takes.</h2>
+      
+      <div class="two">
+        <div class="panel"><h3>Who it's for</h3><ul class="ticks"><li><svg class="ico"><use href="#i-check"/></svg><span>ITOps and SRE teams that already automate with Red Hat Ansible Automation Platform</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Teams that want an agent to act only through reviewed, auditable automation</span></li></ul></div>
+        <div class="panel"><h3>What you need</h3><ul class="ticks"><li><svg class="ico"><use href="#i-check"/></svg><span>A dedicated Azure subscription with quota for six VMs and SRE Agent availability</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>PowerShell 7, Azure CLI with Bicep, OpenSSH and Git on Windows</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>A Red Hat entitlement and an AAP 2.7 containerized bundle that includes MCP</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>A DNS zone you control and trusted certificates for the private endpoints</span></li></ul></div>
+      </div>
+      <div class="value-card"><span class="b-ico"><svg class="ico"><use href="#i-star"/></svg></span><div><h3>The value</h3><p>Separates explicitly pre-approved STANDARD repairs from human-approved disk cleanup, with auditable jobs and verified recovery</p></div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="cta-band" aria-labelledby="cta-h">
+      <h2 id="cta-h">Ready to try Azure SRE Agent + Red Hat AAP?</h2>
+      <p>The guide covers prerequisites, setup, both scenarios, safety and costs step by step.</p>
+      <div class="actions" style="margin:0">
+        <a class="btn btn-primary" href="https://github.com/rbrunois/agentic-itops-showcase/blob/main/Tools/azure-sre-aap/README.md"><svg class="ico"><use href="#i-book"/></svg>Read the guide</a>
+        <a class="btn" href="https://github.com/rbrunois/agentic-itops-showcase/tree/main/Tools/azure-sre-aap">Browse the files</a>
+      </div>
+    </section>
+    <nav class="pager" aria-label="Other use cases"><a class="prev" href="../azure-sre-camping-store/"><small>← Previous</small>Azure SRE Agent — Camping Store</a></nav>
   </div>
 </main>
-<footer><div class="wrap"><p>Community demonstration repository. Not an official Microsoft or Red Hat product; provided as-is, without support or warranty. All example organizations and data are fictional (Contoso).</p><p>MIT License. Microsoft, Azure, and GitHub are trademarks of their respective owners. Red Hat and Ansible are trademarks of Red Hat, Inc.</p></div></footer>
+
+<footer>
+  <div class="wrap">
+    <p>Community demonstration repository. It isn't an official Microsoft or Red Hat product, is provided as-is without support or warranty, and isn't intended for production use without your own security, compliance and operational review. All organizations, people and data in examples are fictional (Contoso).</p>
+    <p>MIT License. Microsoft, Azure, Microsoft Fabric, Power BI and GitHub are trademarks of their respective owners. Red Hat and Ansible are trademarks of Red Hat, Inc.</p>
+  </div>
+</footer>
 </body>
 </html>
